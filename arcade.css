@@ -860,7 +860,7 @@ tbody .selected td {
 }
 @keyframes closeIn {
   from {
-    transform: translateY(30%) scale(0.75);
+    transform: scale(0.75);
   }
   75% {
     transform: scale(1.06);

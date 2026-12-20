@@ -43,6 +43,7 @@ NODE_PATH="$deps/node_modules" node smoke.cjs
 NODE_PATH="$deps/node_modules" node mobile.cjs --source
 NODE_PATH="$deps/node_modules" node mobile.cjs
 NODE_PATH="$deps/node_modules" node responsive-regressions.cjs
+NODE_PATH="$deps/node_modules" node hud-animation-regressions.cjs
 NODE_PATH="$deps/node_modules" node zoom-restoration-regressions.cjs
 NODE_PATH="$deps/node_modules" node controls.cjs
 NODE_PATH="$deps/node_modules" node wall-cup.cjs
@@ -50,6 +51,8 @@ NODE_PATH="$deps/node_modules" node portraits.cjs --sheet
 ```
 
 The mobile test checks source and standalone builds with two-thumb buttons, exact-once taps, native keyboard activation, independent pointer ownership, cancellations and page lifecycle handling. It captures six phone/tablet viewports, verifies safe areas and target sizes, and exercises 200% text and true browser scale 2 without resetting browser zoom while checking focus or activation. Course selection and records retain visible keyboard focus; the bounded records table is also keyboard-scrollable. Settled fine-pointer power/pursuit geometry is checked under both default and emulated side/top safe-area insets. Screenshots and other temporary artifacts stay outside the repository.
+
+The HUD animation test checks both entries, six viewports and coarse/fine pointers. It freezes the actual `closeIn` CSS animation at 0, 55, 110, 165 and 220 ms with loaded fonts, verifies the pursuit card stays clear of touch controls throughout entry, and preserves the settled power/card/control spacing. It also validates the project-relative source icon, its embedded standalone counterpart and their decoded SVG dimensions.
 
 The smoke test steers all five runners through 1,850 metres with key events. It checks transformations, pursuit, hazard interactions, both turn directions and jump timing. The controls test drives Chrome with keyboard and emulated touchscreen input, including pause, retry, late steering and the reversed camera. It also forces a WebGL interruption mid-bend and verifies that the run survives recovery.
 
