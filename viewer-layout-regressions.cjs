@@ -69,11 +69,23 @@ async function expectBounds(page, label) {
         width: box.width, height: box.height, hit: document.elementFromPoint(
           box.left + box.width / 2, box.top + box.height / 2)?.closest("button")?.id }];
     }));
-    if (!viewer.visible) boxes.back = (() => {
-      const box = $("back").getBoundingClientRect();
+    if (viewer.visible) boxes.back = (() => {
+      const button = $("back"), box = button.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const lines = [...range.getClientRects()].map(r => r.toJSON());
+      const css = getComputedStyle(button);
       return { left: box.left, right: box.right, top: box.top, bottom: box.bottom,
-        width: box.width, height: box.height, hit: document.elementFromPoint(
-          box.left + box.width / 2, box.top + box.height / 2)?.closest("button")?.id };
+        width: box.width, height: box.height, lines,
+        textInside: lines.length > 0 && lines.every(line => {
+          const epsilon = 0.5;
+          return line.left >= box.left + parseFloat(css.borderLeftWidth) - epsilon &&
+            line.right <= box.right - parseFloat(css.borderRightWidth) + epsilon &&
+            line.top >= box.top + parseFloat(css.borderTopWidth) - epsilon &&
+            line.bottom <= box.bottom - parseFloat(css.borderBottomWidth) + epsilon;
+        }),
+        heightFits: button.scrollHeight <= button.clientHeight + 1,
+        hit: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest("button")?.id };
     })();
     const hidden = ["header", "scorecard", "tiltControls", "titleText"].map((id) => {
       const node = id === "header" ? document.querySelector("header") : $(id);
@@ -91,7 +103,9 @@ async function expectBounds(page, label) {
       safeBottom: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")),
       boxes, hidden, pips: $("pips").children.length,
       pausedVisible: $("titleText").getClientRects().length > 0,
-      nameOverflow: $("name").scrollWidth > $("name").clientWidth + 1 };
+      nameOverflow: $("name").scrollWidth > $("name").clientWidth + 1,
+      plateOverflow: $("plate").scrollWidth > $("plate").clientWidth + 1 ||
+        $("plate").scrollHeight > $("plate").clientHeight + 1 };
   });
   assert.equal(result.pausedVisible, false, `${label}: no PAUSED heading while viewing`);
   assert(result.hidden.every(({ hidden }) => hidden), `${label}: irrelevant HUD hidden`);
@@ -110,6 +124,11 @@ async function expectBounds(page, label) {
       `${label}: ${ids[a]} overlaps ${ids[b]}`);
   }
   assert.equal(result.nameOverflow, false, `${label}: name clipped`);
+  assert.equal(result.plateOverflow, false, `${label}: nameplate contents exceed the plate`);
+  assert.equal(result.boxes.back.textInside, true,
+    `${label}: every Back label/icon line must remain inside its border ${JSON.stringify(result.boxes.back)}`);
+  assert.equal(result.boxes.back.heightFits, true,
+    `${label}: Back must have adequate height ${JSON.stringify(result.boxes.back)}`);
   return result;
 }
 async function setTextZoom(page, multiplier) {
@@ -226,6 +245,7 @@ function expectNormalGeometry(actual, expected, label) {
         await expectState(page, 5, "Armored Titan", true);
         await setTextZoom(page, 2);
         const enlarged = await expectBounds(page, `${caseName}/200% text probe`);
+        await page.screenshot({ path: join(out, `${caseName}-enlarged-text.png`) });
         await nativeTap("closeUp");
         await page.waitForFunction(() => !viewer.visible);
         await setTextZoom(page, 1);

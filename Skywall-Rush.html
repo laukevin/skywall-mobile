@@ -1057,8 +1057,9 @@ body:not(.viewing) :is(#closeUp, #shift),
   max-width: 100%;
 }
 .viewing #back {
-  display: block;
-  height: 44px;
+  display: flex;
+  height: auto;
+  min-height: 44px;
   margin-top: 8px;
 }
 .viewing {
@@ -1098,9 +1099,8 @@ body:not(.viewing) :is(#closeUp, #shift),
 }
 .viewing #map {
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
-}
-.viewing #name {
-  font-size: 3em;
+  font-size: clamp(10px, min(3vw, 1.5vh), 18px);
+  line-height: 1.05;
 }
 #shift {
   font-size: 4.2em;
