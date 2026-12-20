@@ -3,7 +3,13 @@
 // events represent emulation. Synthetic Event/property injections test logic only.
 const { chromium } = require("playwright");
 const { pathToFileURL } = require("node:url");
-const { mkdtemp, readFile, writeFile } = require("node:fs/promises");
+const {
+  mkdtemp,
+  readFile,
+  writeFile,
+  mkdir,
+  copyFile,
+} = require("node:fs/promises");
 const { join } = require("node:path");
 const { tmpdir } = require("node:os");
 const assert = require("node:assert/strict");
@@ -51,6 +57,15 @@ const targets = [
     const result = await unit.evaluate(async () => {
       document.body.innerHTML =
         '<div id="tiltControls"><button id="tilt"><span></span></button></div><div id="status"></div>';
+      const status = document.getElementById("status");
+      let statusMutations = 0;
+      new MutationObserver((records) => {
+        statusMutations += records.length;
+      }).observe(status, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
       let allowed = true,
         angle = 0;
       Object.defineProperty(screen, "orientation", {
@@ -83,7 +98,10 @@ const targets = [
         allowed = true;
         sample(0, 0);
       };
+      sample(null, 0);
+      const invalidBeforeNeutral = controller.blocksHorizontalSwipe();
       sample(5, 7); // Finite nonzero neutral must not actuate.
+      const swipeAfterNeutral = controller.blocksHorizontalSwipe();
       sample(5, 18.999);
       sample(5, 19);
       sample(5, 29);
@@ -124,7 +142,17 @@ const targets = [
       allowed = false;
       const beforeInactive = moves.length;
       sample(0, 30);
+      await Promise.resolve();
+      const inactiveStatus = status.textContent;
+      statusMutations = 0;
+      sample(0, -30);
+      sample(null, 20);
+      await Promise.resolve();
       return {
+        inactiveStatus,
+        inactiveMutations: statusMutations,
+        invalidBeforeNeutral,
+        swipeAfterNeutral,
         deadzone,
         held,
         rearmed,
@@ -141,6 +169,13 @@ const targets = [
     assert.deepEqual(result.directOpposite, [1, 1, -1, 1]);
     assert(result.signs.every(Boolean));
     assert(result.inactive);
+    assert(!result.invalidBeforeNeutral);
+    assert(result.swipeAfterNeutral);
+    assert.equal(
+      result.inactiveStatus,
+      "Tilt ready · Neutral set on run start",
+    );
+    assert.equal(result.inactiveMutations, 0);
     passed(
       "12° actuation, 5° rearm, finite neutral, invalid and diagonal samples",
     );
@@ -150,10 +185,11 @@ const targets = [
     await unit.close();
 
     async function fixture(target, permission = "granted", options = {}) {
+      const { url = join(__dirname, target), ...launchOptions } = options;
       const context = await browser.newContext({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
-        ...options,
+        ...launchOptions,
       });
       const p = await context.newPage();
       p.on("pageerror", (e) => errors.push(e.message));
@@ -191,7 +227,14 @@ const targets = [
             TestOrientationEvent.requestPermission = undefined;
         }
       }, permission);
-      await p.goto(pathToFileURL(join(__dirname, target)).href);
+      await p.goto(pathToFileURL(url).href);
+      assert.equal(
+        await p
+          .locator("canvas")
+          .evaluate((element) => getComputedStyle(element).position),
+        "absolute",
+        "The game stylesheet must work even without repository CSS beside the HTML",
+      );
       await p.evaluate(() => {
         muted = true;
         frame(then);
@@ -259,8 +302,17 @@ const targets = [
     }
 
     for (const [name, target] of targets) {
+      const contextOptions = {};
+      if (name === "standalone") {
+        const isolated = join(artifacts, "isolated");
+        await mkdir(isolated, { recursive: true });
+        await copyFile(join(__dirname, target), join(isolated, target));
+        contextOptions.url = join(isolated, target);
+      }
       for (const permission of ["unsupported", "denied", "throw"]) {
-        const { p, context } = await fixture(target, permission);
+        const { p, context } = await fixture(target, permission, {
+          ...contextOptions,
+        });
         assert(await p.evaluate(() => matchMedia("(pointer: coarse)").matches));
         assert.equal(await p.evaluate(() => mode), "home");
         assert.equal(
@@ -305,7 +357,40 @@ const targets = [
           `${name}: ${permission} can retry and retains buttons, keyboard, and swipes`,
         );
       }
-      const permissionless = await fixture(target, "permissionless");
+      const silent = await fixture(target, "granted", { ...contextOptions });
+      await enable(silent.p);
+      await start(silent.p);
+      assert.match(
+        await silent.p.locator("#tiltStatus").innerText(),
+        /Waiting for motion/,
+      );
+      assert.equal(
+        await silent.p.evaluate(() => tilt.inspect().calibratedAngle),
+        null,
+      );
+      const silentSession = await silent.context.newCDPSession(silent.p);
+      await swipe(silent.p, silentSession, -95);
+      assert.equal(await silent.p.evaluate(() => lane), -1);
+      await tilt(silent.p, null, 20);
+      await tilt(silent.p, NaN, 20);
+      assert.equal(
+        await silent.p.evaluate(() => tilt.inspect().calibratedAngle),
+        null,
+      );
+      await swipe(silent.p, silentSession, 95);
+      assert.equal(await silent.p.evaluate(() => lane), 0);
+      await tilt(silent.p, 0, 0);
+      await swipe(silent.p, silentSession, 95);
+      assert.equal(await silent.p.evaluate(() => lane), 0);
+      await tilt(silent.p, 0, 14);
+      assert.equal(await silent.p.evaluate(() => lane), 1);
+      await silent.context.close();
+      passed(
+        `${name}: silent and invalid APIs retain swipes until a finite neutral`,
+      );
+      const permissionless = await fixture(target, "permissionless", {
+        ...contextOptions,
+      });
       await enable(permissionless.p);
       await start(permissionless.p);
       await tilt(permissionless.p, 0, 0);
@@ -320,7 +405,7 @@ const targets = [
       passed(
         `${name}: permission API is optional with an available orientation API`,
       );
-      const pending = await fixture(target, "pending");
+      const pending = await fixture(target, "pending", { ...contextOptions });
       const pendingRect = await pending.p.locator("#tilt").boundingBox();
       const pendingPoint = {
         x: pendingRect.x + pendingRect.width / 2,
@@ -332,6 +417,18 @@ const targets = [
         await pending.p.evaluate(() => tilt.inspect().state),
         "requesting",
       );
+      assert.equal(
+        await pending.p.evaluate(() => tilt.blocksHorizontalSwipe()),
+        false,
+      );
+      await start(pending.p);
+      const pendingSession = await pending.context.newCDPSession(pending.p);
+      await swipe(pending.p, pendingSession, 95);
+      assert.equal(
+        await pending.p.evaluate(() => lane),
+        1,
+        "pending permission retains horizontal-swipe fallback",
+      );
       await pending.p.evaluate(() => grantTestTilt());
       await pending.p.waitForFunction(() => tilt.inspect().state === "enabled");
       assert.equal(await pending.p.evaluate(() => permissionCalls), 1);
@@ -342,8 +439,49 @@ const targets = [
       passed(
         `${name}: duplicate double activation and permission promise races are idempotent`,
       );
+      const interrupted = await fixture(target, "pending", {
+        ...contextOptions,
+      });
+      await start(interrupted.p);
+      await interrupted.p.locator("#tilt").click();
+      await interrupted.p.keyboard.press("Escape");
+      assert.equal(
+        await interrupted.p.evaluate(() => tilt.inspect().state),
+        "requesting",
+      );
+      await interrupted.p.evaluate(() => grantTestTilt());
+      await interrupted.p.waitForFunction(
+        () => tilt.inspect().state === "enabled",
+      );
+      const interruptedLane = await interrupted.p.evaluate(() => lane);
+      await tilt(interrupted.p, 0, 40);
+      assert.equal(await interrupted.p.evaluate(() => lane), interruptedLane);
+      assert.equal(await interrupted.p.evaluate(() => mode), "paused");
+      assert.equal(
+        await interrupted.p.evaluate(() => tilt.inspect().calibratedAngle),
+        null,
+      );
+      await start(interrupted.p);
+      await tilt(interrupted.p, 0, 40);
+      assert.equal(await interrupted.p.evaluate(() => lane), interruptedLane);
+      await tilt(interrupted.p, 0, 55);
+      assert.equal(
+        await interrupted.p.evaluate(() => lane),
+        interruptedLane + 1,
+      );
+      await interrupted.context.close();
+      passed(
+        `${name}: permission grant while paused cannot produce a ghost move`,
+      );
 
-      const { p, context } = await fixture(target);
+      const { p, context } = await fixture(target, "granted", contextOptions);
+      if (name === "standalone") {
+        assert.equal(
+          await p.evaluate(() => location.href),
+          pathToFileURL(contextOptions.url).href,
+          "Deep standalone suite must open the copied HTML, not the repository-adjacent artifact",
+        );
+      }
       const cdp = await context.newCDPSession(p);
       const orientation = (angle) =>
         p.evaluate((angle) => {
@@ -473,15 +611,56 @@ const targets = [
       await p.locator("#close").tap();
       await p.locator("#go").tap();
       await p.waitForFunction(() => mode === "run");
-      await p.keyboard.press("ArrowLeft");
-      await tilt(p, 0, 0);
-      await p.evaluate(() => dispatchEvent(new Event("blur")));
-      assert.equal((await snapshot(p)).mode, "paused");
-      await tilt(p, 0, 50);
-      assert.equal((await snapshot(p)).lane, -1);
-      await p.locator("#go").tap();
-      await p.waitForFunction(() => mode === "run");
-      await tilt(p, 0, 0);
+      for (const event of ["blur", "visibilitychange", "pagehide"]) {
+        // Normalize through the real pause/resume UI: the previous case may
+        // intentionally have calibrated to a nonzero neutral and a held latch.
+        await p.locator("#pause").tap();
+        await start(p);
+        await tilt(p, 0, 0);
+        await tilt(p, 0, 20);
+        const beforeLifecycle = await snapshot(p);
+        assert.equal(beforeLifecycle.mode, "run", event);
+        assert.equal(beforeLifecycle.calibratedAngle, 0, event);
+        assert.equal(
+          beforeLifecycle.latched,
+          1,
+          `${event}: lifecycle test must exercise a live steering latch`,
+        );
+        await p.evaluate((event) => {
+          if (event === "visibilitychange") {
+            Object.defineProperty(document, "hidden", {
+              configurable: true,
+              get: () => true,
+            });
+          }
+          (event === "visibilitychange" ? document : window).dispatchEvent(
+            new Event(event),
+          );
+          delete document.hidden;
+        }, event);
+        const pausedByLifecycle = await snapshot(p);
+        assert.equal(pausedByLifecycle.mode, "paused", event);
+        assert.equal(pausedByLifecycle.calibratedAngle, null, event);
+        assert.equal(pausedByLifecycle.origin, null, event);
+        assert.equal(pausedByLifecycle.latched, 0, event);
+        await tilt(p, 0, 40);
+        assert.deepEqual(await snapshot(p), pausedByLifecycle, event);
+        await start(p);
+        await tilt(p, 0, 40);
+        const resumed = await snapshot(p);
+        assert.equal(resumed.mode, "run", event);
+        assert.equal(resumed.lane, pausedByLifecycle.lane, event);
+        assert.equal(resumed.latched, 0, event);
+        assert.equal(resumed.origin, 40, `${event} fresh neutral on resume`);
+      }
+      const laneBeforeResize = await p.evaluate(() => lane);
+      await p.evaluate(() => dispatchEvent(new Event("resize")));
+      assert.equal(
+        await p.evaluate(() => tilt.inspect().calibratedAngle),
+        null,
+      );
+      await tilt(p, 5, 30);
+      assert.equal(await p.evaluate(() => lane), laneBeforeResize);
       await p.evaluate(() => stop(true));
       await p.locator("#go").tap();
       await tilt(p, 0, 0);

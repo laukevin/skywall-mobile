@@ -1004,7 +1004,6 @@ function start() {
     audio.resume().catch(() => {});
   }
   cancelGestures();
-  tilt.update();
   if (mode !== "paused") {
     cup.begin();
     clear();
@@ -1032,6 +1031,7 @@ function start() {
     while (next < 78) row();
   }
   mode = "run";
+  tilt.update();
   document.body.classList.add("playing");
   lightScene(false);
   $("menu").hidden = true;

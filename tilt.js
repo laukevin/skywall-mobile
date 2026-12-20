@@ -7,10 +7,13 @@ function tiltControls({ element, status, enabled, playing, move }) {
   let state = "off",
     listening = false,
     requesting = false,
+    requestVersion = 0,
     calibratedAngle = null,
     origin = null,
     latched = 0;
-  const button = element("tilt");
+  const button = element("tilt"),
+    buttonLabel = button.querySelector("span");
+  let lastUpdate = "";
 
   function orientationAngle() {
     const raw = screen.orientation?.angle ?? window.orientation ?? 0;
@@ -28,8 +31,18 @@ function tiltControls({ element, status, enabled, playing, move }) {
   }
   function update() {
     const visible = enabled();
-    element("tiltControls").hidden = !visible;
     const running = state === "enabled" && playing();
+    // Do not recreate live-region text for every silent/inactive sensor event.
+    const fingerprint = [
+      visible,
+      state,
+      requesting,
+      running,
+      calibratedAngle !== null,
+    ].join();
+    if (fingerprint === lastUpdate) return;
+    lastUpdate = fingerprint;
+    element("tiltControls").hidden = !visible;
     button.setAttribute(
       "aria-pressed",
       String(state === "enabled" || state === "requesting"),
@@ -42,17 +55,21 @@ function tiltControls({ element, status, enabled, playing, move }) {
       enabled: running ? "Disable tilt" : "Tilt ready",
       unavailable: "Retry tilt",
     };
-    button.querySelector("span").textContent = labels[state];
-    status.textContent =
+    if (buttonLabel.textContent !== labels[state])
+      buttonLabel.textContent = labels[state];
+    const message =
       state === "off"
         ? "Optional tilt · Buttons / swipes available"
         : state === "requesting"
           ? "Requesting permission…"
           : state === "unavailable"
             ? "Tilt unavailable · Use buttons or swipes"
-            : running
-              ? "Tilt on · Center to steer again · Up jumps"
-              : "Tilt ready · Neutral set on run start";
+            : !running
+              ? "Tilt ready · Neutral set on run start"
+              : calibratedAngle === null
+                ? "Waiting for motion · Buttons / swipes available"
+                : "Tilt on · Center to steer again · Up jumps";
+    if (status.textContent !== message) status.textContent = message;
   }
   function listen() {
     if (listening) return;
@@ -65,12 +82,14 @@ function tiltControls({ element, status, enabled, playing, move }) {
     listening = false;
   }
   function unavailable() {
+    requestVersion++;
     unlisten();
     requesting = false;
     state = "unavailable";
     reset();
   }
   function disable() {
+    requestVersion++;
     unlisten();
     requesting = false;
     state = "off";
@@ -92,6 +111,7 @@ function tiltControls({ element, status, enabled, playing, move }) {
       calibratedAngle = angle;
       origin = screenAngle(beta, gamma, angle);
       latched = 0;
+      update();
       return;
     }
     const delta = screenAngle(beta, gamma, angle) - origin;
@@ -108,6 +128,7 @@ function tiltControls({ element, status, enabled, playing, move }) {
       unavailable();
       return;
     }
+    const version = ++requestVersion;
     try {
       requesting = true;
       state = "requesting";
@@ -115,6 +136,7 @@ function tiltControls({ element, status, enabled, playing, move }) {
       // iOS requires this call to occur synchronously within the button's
       // user-activation stack. Await it before observing any sensor data.
       const permission = await DeviceOrientationEvent.requestPermission?.();
+      if (version !== requestVersion) return;
       if (permission === "denied") {
         unavailable();
         return;
@@ -124,7 +146,7 @@ function tiltControls({ element, status, enabled, playing, move }) {
       listen();
       reset();
     } catch {
-      unavailable();
+      if (version === requestVersion) unavailable();
     }
   });
   window.addEventListener("resize", reset);
@@ -133,10 +155,10 @@ function tiltControls({ element, status, enabled, playing, move }) {
   return {
     reset,
     update,
-    // Tilt off, denied, and permissionless environments retain horizontal
-    // swipes. Enabled coarse-pointer touch devices use sensors/buttons instead.
+    // Horizontal swipes work while awaiting permission or a finite neutral.
+    // Only a calibrated, enabled coarse-pointer controller replaces them.
     blocksHorizontalSwipe: () =>
-      enabled() && (state === "enabled" || state === "requesting"),
+      enabled() && state === "enabled" && calibratedAngle !== null,
     inspect: () => ({ state, calibratedAngle, origin, latched, listening }),
   };
 }

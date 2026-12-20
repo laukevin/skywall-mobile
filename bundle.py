@@ -1,9 +1,16 @@
+import re
 from pathlib import Path
 from base64 import b64encode
 
 base = Path(__file__).parent
 html = (base / "index.html").read_text()
-html = html.replace('<link rel="stylesheet" href="arcade.css">', "<style>" + (base / "arcade.css").read_text() + "</style>")
+html, stylesheet_count = re.subn(
+    r'<link\b(?=[^>]*\brel="stylesheet")(?=[^>]*\bhref="arcade.css")[^>]*>',
+    "<style>" + (base / "arcade.css").read_text() + "</style>",
+    html,
+)
+if stylesheet_count != 1:
+    raise ValueError("Expected exactly one arcade.css stylesheet link")
 for name, mime in (("lookout.webp", "webp"), ("crest.svg", "svg+xml")):
     html = html.replace(name, "data:image/" + mime + ";base64," + b64encode((base / name).read_bytes()).decode())
 for font in ("luck.ttf", "nunito.ttf"):
