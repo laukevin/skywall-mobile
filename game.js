@@ -1925,7 +1925,10 @@ function select(d) {
   finishGate.visible = false;
   lightScene(true);
 }
-$("back").onclick = () => select(0);
+$("back").onclick = () => {
+  if (viewer.visible) viewer.toggle();
+  select(0);
+};
 $("next").onclick = () => select(1);
 $("prev").onclick = () => select(-1);
 function burst(o, c, n = 10) {

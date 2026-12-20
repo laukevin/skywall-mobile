@@ -997,6 +997,61 @@ body:not(.viewing) :is(#closeUp, #shift),
 .viewing :is(#go, #logo, #course, nav, #plate svg) {
   display: none;
 }
+/* The portrait is not a paused run: keep only its own controls visible. */
+.viewing :is(header, #scorecard) {
+  display: none;
+}
+/* Keep tilt hidden despite the coarse HUD's intentionally explicit display;
+   this has no effect on the enabled controller or any control during play. */
+.viewing #tiltControls {
+  display: none !important;
+}
+.viewing #closeUp {
+  z-index: 1;
+}
+.viewing footer {
+  inset: auto var(--right) var(--bottom) var(--left);
+  gap: 0;
+}
+.viewing #picker {
+  width: 100%;
+}
+/* Keep transform/nameplate hit targets separate even at enlarged text sizes;
+   the parent's em-based typography must not grow these fixed control boxes. */
+.viewing :is(#prev, #next) {
+  position: relative;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.viewing #plate {
+  flex-shrink: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+}
+.viewing #name {
+  font-size: clamp(14px, min(6vw, 2.9vh), 32px);
+  white-space: nowrap;
+}
+/* Avoid compounding the action button's em-based font and height in this
+   already responsive control panel. The ordinary starter button is untouched. */
+.viewing #shift {
+  font-size: clamp(22px, 3vh, 36px);
+  height: max(44px, 1.99em);
+  max-width: 100%;
+}
+.viewing #back {
+  display: block;
+  height: 44px;
+  margin-top: 8px;
+}
 .viewing {
   background-color: var(--splash);
   background-image:
