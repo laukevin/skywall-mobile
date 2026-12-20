@@ -626,8 +626,8 @@ const target = pathToFileURL(
     // Desktop mouse and non-primary mouse controls remain native.
     const desktop = await pageFor({ viewport: { width: 1100, height: 720 } });
     await desktop.locator("#next").click();
-    await desktop.waitForFunction(() => choice === 0);
-    assert.equal(await desktop.evaluate(() => choice), 0);
+    await desktop.waitForFunction(() => choice === 5);
+    assert.equal(await desktop.evaluate(() => choice), 5);
     await desktop.mouse.click(550, 400);
     await desktop.waitForFunction(() => viewer.visible);
     await desktop.keyboard.press("Escape");
@@ -702,26 +702,15 @@ const target = pathToFileURL(
             reversed: document.body.classList.contains("reversed"),
             controlsHidden:
               getComputedStyle($("touchControls")).display === "none",
-            power: rect("power"),
             chase: rect("chase"),
           };
         });
         assert(hud.fine && !hud.coarse && hud.controlsHidden);
         assert(hud.frontView && hud.reversed);
-        const overlap =
-          Math.min(hud.power.right, hud.chase.right) >
-            Math.max(hud.power.left, hud.chase.left) &&
-          Math.min(hud.power.bottom, hud.chase.bottom) >
-            Math.max(hud.power.top, hud.chase.top);
+        assert.equal(await fine.locator("#power").count(), 0);
         const suffix = inset ? "inset" : "default";
-        assert.equal(
-          overlap,
-          false,
-          `${width}x${height} ${suffix}: fine power/pursuit collision ${JSON.stringify(hud)}`,
-        );
         assert(
-          hud.power.bottom <= height - safe.bottom + 1 &&
-            hud.chase.bottom <= height - safe.bottom + 1,
+          hud.chase.bottom <= height - safe.bottom + 1,
           `${width}x${height} ${suffix}: fine HUD bottom safe area`,
         );
         await fine.screenshot({
@@ -816,7 +805,7 @@ const target = pathToFileURL(
             a.bottom > b.top;
           return {
             targets,
-            helpers: ["#chase > span:not([id])", "#power", "#touchJump"].map(
+            helpers: ["#chase > span:not([id])", "#touchJump"].map(
               (selector) => ({
                 selector,
                 font: parseFloat(
@@ -830,9 +819,8 @@ const target = pathToFileURL(
             course: rect("#course"),
             controls: rect("#touchControls"),
             race: rect("#race"),
-            power: rect("#power"),
             chase: rect("#chase"),
-            powerOverlap: overlap(rect("#power"), rect("#touchControls")),
+            powerAbsent: !$("power"),
             raceOverlap: overlap(rect("#race"), rect("#touchControls")),
             chaseOverlap: overlap(rect("#chase"), rect("#touchControls")),
             overflow:
@@ -883,7 +871,7 @@ const target = pathToFileURL(
         );
       }
       assert(
-        !geometry.powerOverlap &&
+        geometry.powerAbsent &&
           !geometry.raceOverlap &&
           !geometry.chaseOverlap,
         `${label}: HUD and touch controls must not overlap`,

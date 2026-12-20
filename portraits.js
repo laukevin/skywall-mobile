@@ -177,6 +177,29 @@ function drawPortrait(id, small) {
   return map;
 }
 function mangaHead(head, id, small = false) {
+  if (id === 4) {
+    const texture = new T.Texture();
+    texture.colorSpace = T.SRGBColorSpace;
+    const material = new T.MeshStandardMaterial({
+      transparent: true,
+      alphaTest: 0.06,
+      roughness: 0.84,
+      side: T.DoubleSide,
+    });
+    ball(head, 0xe3b48b, 0, -0.02, 0, 1.31, 1.59, 1.08);
+    ball(head, 0xe6c269, 0, 0.45, 0.09, 1.38, 0.85, 1.05);
+    const art = new T.Mesh(new T.PlaneGeometry(1.55, 1.078), material);
+    art.name = "codex-reiner-portrait-sprite";
+    art.position.set(0, -0.02, -0.61);
+    head.add(art);
+    reinerArtReady.then(() => {
+      texture.image = reinerArt.portrait;
+      texture.needsUpdate = true;
+      material.map = texture;
+      material.needsUpdate = true;
+    });
+    return (running) => { art.rotation.z = running ? 0.035 : 0; };
+  }
   const jaw = [0.659, 0.584, 0.639, 0.686][id],
     chin = [0.831, 0.881, 0.861, 0.897][id];
   const profile = [

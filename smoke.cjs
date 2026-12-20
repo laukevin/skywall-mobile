@@ -23,7 +23,7 @@ const { chromium } = require("playwright"),
         const results = [];
         if (
           document.querySelector("#cue,#hint") ||
-          names.join(",") !== "Eren,Armin,Zeke,Pieck,Attack Titan"
+          names.join(",") !== "Eren,Armin,Zeke,Pieck,Attack Titan,Reiner"
         )
           throw Error("unexpected UI");
         const press = (key) =>
@@ -65,11 +65,11 @@ const { chromium } = require("playwright"),
           model.pose(0, false);
         }
         if (
-          titanPaint.size !== 3 ||
-          new Set([...titanPaint.values()].map((m) => m.map)).size !== 3
+          titanPaint.size !== 4 ||
+          new Set([...titanPaint.values()].map((m) => m.map)).size !== 4
         )
           throw Error("shared Titan portrait");
-        const expected = [attack, colossus, ape, cart, founder];
+        const expected = [attack, colossus, ape, cart, founder, armored];
         for (let c of order) {
           choice = c;
           mode = "home";

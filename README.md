@@ -24,9 +24,17 @@ Armin becomes the Colossal Titan, Zeke becomes the Beast Titan, and Pieck become
 
 ## Character art and motion
 
+Reiner Braun is a sixth selectable character. The Armored Titan is his powered
+form, with the existing ten-second duration and pickup/refund rules. The
+front-of-play Titan countdown is removed; the boost itself has not changed.
+His original generated source artwork, optimized portrait and full-body image,
+and generation provenance are in `art/reiner/`. The optimized artwork is embedded
+in the source and the standalone HTML; the original source PNG is retained only
+in its project asset folder.
+
 Select a figure or its nameplate to see a close-up. Drag to turn the model. Use **Titan Form** and **Runner** to switch between the two forms, or browse with the arrows. Back returns to the lineup. The keyboard shortcuts are V to open the viewer, Space to switch form and Escape to exit. This preview leaves your starting form and power-ups untouched.
 
-[All nine portraits](portraits.jpg) are captured directly from the interactive viewer. The [motion reel](cast-motion.mp4) shows the models at reduced stride speed. Neither file is needed to play.
+[The portrait gallery](portraits.jpg) is captured directly from the interactive viewer. The [motion reel](cast-motion.mp4) shows the models at reduced stride speed. Neither file is needed to play.
 
 The portraits combine sculpted facial features with illustrated contours. `portraits.js` paints the skin, cheek details, brows and mouth drawings. `eyes.js` animates the human eyelids and gaze and shades the irises. `titan-art.js` uses painted masks to fit that shader to each Titan. `viewer.js` frames the live models for close inspection.
 
@@ -50,16 +58,17 @@ NODE_PATH="$deps/node_modules" node responsive-regressions.cjs
 NODE_PATH="$deps/node_modules" node hud-animation-regressions.cjs
 NODE_PATH="$deps/node_modules" node zoom-restoration-regressions.cjs
 NODE_PATH="$deps/node_modules" node tilt-regressions.cjs
+NODE_PATH="$deps/node_modules" node reiner-regressions.cjs
 NODE_PATH="$deps/node_modules" node controls.cjs
 NODE_PATH="$deps/node_modules" node wall-cup.cjs
 NODE_PATH="$deps/node_modules" node portraits.cjs --sheet
 ```
 
-The mobile test checks source and standalone builds with two-thumb buttons, exact-once taps, native keyboard activation, independent pointer ownership, cancellations and page lifecycle handling. It captures six phone/tablet viewports, verifies safe areas and target sizes, and exercises 200% text and true browser scale 2 without resetting browser zoom while checking focus or activation. Course selection and records retain visible keyboard focus; the bounded records table is also keyboard-scrollable. Settled fine-pointer power/pursuit geometry is checked under both default and emulated side/top safe-area insets. Screenshots and other temporary artifacts stay outside the repository.
+The mobile test checks source and standalone builds with two-thumb buttons, exact-once taps, native keyboard activation, independent pointer ownership, cancellations and page lifecycle handling. It captures six phone/tablet viewports, verifies safe areas and target sizes, and exercises 200% text and true browser scale 2 without resetting browser zoom while checking focus or activation. Course selection and records retain visible keyboard focus; the bounded records table is also keyboard-scrollable. Settled fine-pointer pursuit geometry is checked under both default and emulated side/top safe-area insets. Screenshots and other temporary artifacts stay outside the repository.
 
-The HUD animation test checks both entries, six viewports and coarse/fine pointers. It freezes the actual `closeIn` CSS animation at 0, 55, 110, 165 and 220 ms with loaded fonts, verifies the pursuit card stays clear of touch controls throughout entry, and preserves the settled power/card/control spacing. It also validates the project-relative source icon, its embedded standalone counterpart and their decoded SVG dimensions.
+The HUD animation test checks both entries, six viewports and coarse/fine pointers. It freezes the actual `closeIn` CSS animation at 0, 55, 110, 165 and 220 ms with loaded fonts, verifies the pursuit card stays clear of touch controls throughout entry, and preserves the settled pursuit-card/control spacing. It also validates the project-relative source icon, its embedded standalone counterpart and their decoded SVG dimensions.
 
-The smoke test steers all five runners through 1,850 metres with key events. It checks transformations, pursuit, hazard interactions, both turn directions and jump timing. The controls test drives Chrome with keyboard and emulated touchscreen input, including pause, retry, late steering and the reversed camera. It also forces a WebGL interruption mid-bend and verifies that the run survives recovery.
+The smoke test steers all six runners through 1,850 metres with key events. It checks transformations, pursuit, hazard interactions, both turn directions and jump timing. The controls test drives Chrome with keyboard and emulated touchscreen input, including pause, retry, late steering and the reversed camera. It also forces a WebGL interruption mid-bend and verifies that the run survives recovery.
 
 The tilt suite covers permission grants, denials, rejection, unsupported APIs, repeated activation, 12°/5° hysteresis, finite baseline calibration, invalid samples, portrait/landscape/legacy rotation and reversed-camera sign routing, retained buttons/keyboard, exact-once two-finger upward swipes, and pause/lost/dialog/blur/WebGL cleanup. It runs against source and a standalone HTML copy in an isolated directory without adjacent assets, and writes 320/390/844 screenshots to an external temporary directory. The suite probes `Emulation.setDeviceOrientationOverride`; that method is unavailable in the installed Chrome CDP. Its orientation tests therefore explicitly dispatch **untrusted synthetic events** (with native touch input for gestures), and the pure thresholds and rotations are also tested without a scene. They are not physical-sensor, iOS permission-dialog, or hardware validation. The tilt state/status is exposed through the native button and its described status region; no production test bypass is needed.
 

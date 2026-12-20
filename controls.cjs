@@ -17,6 +17,9 @@ const assert = require("node:assert/strict");
           : { width: 1100, height: 720 },
       });
       const errors = [];
+      p.setDefaultTimeout(15000);
+      p.setDefaultNavigationTimeout(15000);
+      console.log(`START ${mobile ? "touch" : "keyboard"} controls`);
       p.on("pageerror", (e) => errors.push(e.message));
       p.on("console", (msg) => {
         if (msg.type() === "error" || msg.text().includes("WebGL: INVALID_"))
@@ -70,6 +73,7 @@ const assert = require("node:assert/strict");
       };
       await key("Escape");
       assert.equal(await p.evaluate(() => mode), "home");
+      await input("ArrowRight");
       await input("ArrowRight");
       assert.equal(await p.evaluate(() => choice), 0);
       await key("Enter");
@@ -148,10 +152,16 @@ const assert = require("node:assert/strict");
       // Reproduce the opening at speed, including the two old cutoffs at
       // 102 and 242 m. Wait until the road visibly curves before steering.
       await input("ArrowLeft");
+      // The original last entry, Attack Titan, is now one step further left.
+      // Retain the original Levi-chaser assertion instead of selecting Reiner.
+      await input("ArrowLeft");
       await input("ArrowLeft");
       await key("Enter");
       await advance(9);
-      assert(await p.evaluate(() => pilot.visible && pilot.position.z >= 4.4));
+      assert(
+        await p.evaluate(() => pilot.visible && pilot.position.z >= 4.4),
+        JSON.stringify(await p.evaluate(() => ({ mode, distance, choice, selected: names[choice], human: isHuman(), pilotVisible: pilot.visible, pilotZ: pilot.position.z, attack: attack.visible, hero: hero.visible, reiner: reiner.visible }))),
+      );
       await advance(32);
       assert(
         await p.evaluate(() => pilot.position.z < 1.5 && !$("chase").hidden),

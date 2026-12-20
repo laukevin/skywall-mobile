@@ -25,8 +25,9 @@ const assert = require("node:assert/strict");
       });
       await page.addInitScript(() => (window.requestAnimationFrame = () => 0));
       await page.goto(pathToFileURL(__dirname + "/Skywall-Rush.html").href);
-      await page.evaluate(() => {
+      await page.evaluate(async () => {
         muted = true;
+        await reinerArtReady;
         frame(then + 1);
       });
       const press = (selector) =>
@@ -34,13 +35,14 @@ const assert = require("node:assert/strict");
       if (mobile) await page.touchscreen.tap(195, 405);
       else await press("#plate");
       assert(await page.evaluate(() => viewer.visible));
-      for (let i = 0; i < 5; i++) {
+      for (const [position, i] of [5, 0, 1, 2, 3, 4].entries()) {
         await press("#next");
         for (const shifted of [false, true]) {
           if (shifted) await press("#shift");
           const state = await page.evaluate(
             ([i, form]) => {
               time = 0.23;
+              lastStill = null;
               frame(then + 1);
               const item = form ? forms[i] : cast[i];
               return [
@@ -71,7 +73,7 @@ const assert = require("node:assert/strict");
             frames.set(name, await page.screenshot({ clip }));
           }
         }
-        if (i < 4) await press("#shift");
+        if (position < 5) await press("#shift");
       }
       if (!mobile) {
         await page.mouse.move(420, 250);
@@ -110,10 +112,12 @@ const assert = require("node:assert/strict");
         "Zeke",
         "Beast Titan",
         "Founding Titan",
+        "Reiner",
+        "Armored Titan",
       ];
       assert.equal(frames.size, order.length);
       const board = await browser.newPage({
-        viewport: { width: 1272, height: 1242 },
+        viewport: { width: 1272, height: 1656 },
       });
       await board.setContent(
         '<body style="margin:0;display:grid;grid-template-columns:repeat(3,420px);gap:6px;background:#122048">' +

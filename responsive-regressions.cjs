@@ -145,7 +145,6 @@ const settle = (page) =>
                       nav: "nav",
                       race: "#race",
                       chase: "#chase",
-                      power: "#power",
                       controls: "#touchControls",
                       left: "#touchLeft",
                       right: "#touchRight",
@@ -170,16 +169,9 @@ const settle = (page) =>
                       i[0] + i[2] > innerWidth - safe.right + 1
                     )
                       failures.push("scout");
-                    const p = bounds.power,
-                      c = bounds.chase,
-                      overlap =
-                        Math.min(p.right, c.right) - Math.max(p.left, c.left) >
-                          0 &&
-                        Math.min(p.bottom, c.bottom) - Math.max(p.top, c.top) >
-                          0;
+                    if ($("power")) failures.push("obsolete power overlay");
                     const fine = matchMedia("(any-pointer:fine)").matches,
                       coarse = matchMedia("(any-pointer:coarse)").matches;
-                    if (overlap) failures.push("power/pursuit");
                     if (
                       !frontView ||
                       !document.body.classList.contains("reversed")
@@ -197,7 +189,6 @@ const settle = (page) =>
                       throw Error(
                         JSON.stringify({
                           failures,
-                          overlap,
                           bounds,
                           insets: i,
                           safe,
@@ -206,7 +197,7 @@ const settle = (page) =>
                     return {
                       safe,
                       pointer: touch ? "coarse" : "fine",
-                      overlap,
+                      powerAbsent: !$("power"),
                       transform: getComputedStyle(
                         document.querySelector("#chase"),
                       ).transform,
@@ -235,50 +226,32 @@ const settle = (page) =>
           frame(then);
         });
         await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
-        const baseline = await page
-          .locator("#power")
-          .evaluate((e) => getComputedStyle(e).bottom);
-        await page.addStyleTag({
-          content: require("node:fs")
-            .readFileSync(join(project, "arcade.css"), "utf8")
-            .match(/@media \(any-pointer: fine\)[^{]*\{[\s\S]*?\n\}/)[0]
-            .replace("(any-pointer: fine)", "(min-width: 0px)"),
-        });
+
         await run(
           "hybrid-equivalent",
           label,
           page,
           () =>
-            page.evaluate((baseline) => {
+            page.evaluate(() => {
               if (
                 !matchMedia("(any-pointer:coarse)").matches ||
                 matchMedia("(any-pointer:fine) and (not (any-pointer:coarse))")
                   .matches
               )
                 throw Error("fixture must retain only a real coarse pointer");
-              const p = $("power").getBoundingClientRect(),
-                c = $("chase").getBoundingClientRect();
+              const c = $("chase").getBoundingClientRect();
               if (
-                getComputedStyle($("power")).bottom !== baseline ||
                 getComputedStyle($("touchControls")).display === "none" ||
-                p.bottom >= c.top
+                $("power")
               )
-                throw Error(
-                  JSON.stringify({
-                    baseline,
-                    bottom: getComputedStyle($("power")).bottom,
-                    power: p.toJSON(),
-                    chase: c.toJSON(),
-                  }),
-                );
+                throw Error("Coarse-pointer controls must remain available without the removed power overlay");
               return {
-                bottom: baseline,
                 coarseControlsPreserved: true,
-                power: p.toJSON(),
+                powerAbsent: true,
                 chase: c.toJSON(),
-                fixture: "CSS fine-always-true with actual coarse exclusion",
+                fixture: "Actual coarse pointer; removed fine-only power fixture retired",
               };
-            }, baseline),
+            }),
           `hybrid-${label}`,
         );
         await context.close();

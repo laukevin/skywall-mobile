@@ -122,6 +122,7 @@ function makeFigure(id) {
     [0x1c1824, 0x2e2732, 0x99542d, 0xe2ceab, 0xffc595],
     [0x211b21, 0x38292c, 0xe2cfbf, 0xffffff, 0xffcdaa],
     [0x927345, 0xc6a565, 0xefe2cf, 0xfff8ec, 0xf2bd8d],
+    [0xbc963c, 0xe6c66b, 0x8f682c, 0xe6d5ae, 0xe5b28a],
   ][id];
   const brass = 0xffb737,
     ink = 0x25172a,
@@ -220,7 +221,7 @@ function makeFigure(id) {
   }
   // Layered locks follow the back of the skull. Short highlights break up
   // the silhouette without adding separate draw calls to the chase view.
-  const glint = [0xffed9c, 0x534050, 0x59404a, 0xf3d68e][id];
+  const glint = [0xffed9c, 0x534050, 0x59404a, 0xf3d68e, 0xf3d68e][id];
   if (id !== 0)
     for (let i = -4; i <= 4; i++) {
       const a = i * 0.267,
@@ -229,7 +230,7 @@ function makeFigure(id) {
       const lockGroup = group(head, X * 0.755, 0.1, Z * 0.72 - 0.13);
       lockGroup.rotation.y = -a;
       const len =
-        [1.39, 1.25, 1.32 + 0.135 * Math.abs(i), 1.17][id] +
+        [1.39, 1.25, 1.32 + 0.135 * Math.abs(i), 1.17, 1.17][id] +
         cos(i * 2.2) * 0.075;
       const y = id === 2 ? -0.14 - 0.033 * Math.abs(i) : 0.022;
       const tuft = orb(
@@ -970,7 +971,7 @@ function makeFigure(id) {
   bake(trunk);
   head.add(bake(flyaways));
   const perform = mangaHead(head, id);
-  if (id === 3) addSpectacles(head);
+  if (id < 4) addSpectacles(head);
   const panels = coatPanels(trunk, id);
   // Carve the cap around the cheekbones and jaw instead of continuing
   // the sphere down to the chin. Keep long outer locks off the temples.

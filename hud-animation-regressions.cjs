@@ -98,19 +98,18 @@ const root = mkdtempSync(join(tmpdir(), "skywall-hud-animation-"));
               return { left: r.left, right: r.right, top: r.top, bottom: r.bottom,
                 visible: !element.hidden && r.width > 0 && r.height > 0 };
             };
-            const samples = [];
+            if ($("power")) throw Error("Titan boost overlay must stay removed");
+        const samples = [];
             for (const requestedMs of phaseMs) {
               animation.currentTime = requestedMs;
-              const c = rect("chase"), p = rect("power"), t = rect("touchControls");
-              if (!c.visible || !p.visible) throw Error("Expected visible HUD");
+              const c = rect("chase"), t = rect("touchControls");
+              if (!c.visible) throw Error("Expected visible pursuit HUD");
+              if ($("power")) throw Error("Titan boost overlay must stay removed");
               if (!matchMedia("(any-pointer:coarse)").matches && t.visible)
                 throw Error("Fine pointer unexpectedly has touch controls");
               if (matchMedia("(any-pointer:coarse)").matches && !t.visible)
                 throw Error("Coarse pointer has no touch controls");
-              if (c.bottom < p.bottom) throw Error("Power must remain above pursuit");
-              const powerGap = c.top - p.bottom;
               const controlsGap = t.visible ? t.top - c.bottom : null;
-              if (powerGap < 0) throw Error(`Power/chase overlap at ${requestedMs}ms: ${powerGap}`);
               if (controlsGap !== null && controlsGap < 0)
                 throw Error(`Chase/controls overlap at ${requestedMs}ms: ${controlsGap}`);
               const style = getComputedStyle(chase);
@@ -120,14 +119,11 @@ const root = mkdtempSync(join(tmpdir(), "skywall-hud-animation-"));
                 throw Error(`Not the frozen real closeIn animation at ${requestedMs}ms`);
               samples.push({ requestedMs, actualMs: animation.currentTime,
                 playState: animation.playState,
-                transform: style.transform, chase: c, power: p, controls: t,
-                powerGap, controlsGap });
+                transform: style.transform, chase: c, controls: t, controlsGap });
               if (requestedMs === 220) {
                 if (style.transform !== "none") throw Error("End does not retain untransformed HUD layout");
                 if (controlsGap !== null && Math.abs(controlsGap - 12) >= 0.02)
                   throw Error(`Reserved 12px control space changed: ${controlsGap}`);
-                if (controlsGap !== null && powerGap < 40 - 0.02)
-                  throw Error(`Settled coarse power space changed: ${powerGap}`);
               }
             }
             return samples;
@@ -139,8 +135,7 @@ const root = mkdtempSync(join(tmpdir(), "skywall-hud-animation-"));
           results.cases.push({ label, phases: phases.length, icon, samples: record });
           const minimumControls = touch ? Math.min(...record.map(s => s.controlsGap)): null;
           console.log(`PASS ${label}: ${phases.length} frozen real CSS phases; ` +
-            `minimum control gap ${minimumControls ?? "n/a (fine pointer)"}${touch ? "px" : ""}; ` +
-            `minimum power gap ${Math.min(...record.map(s => s.powerGap))}px`);
+            `minimum control gap ${minimumControls ?? "n/a (fine pointer)"}${touch ? "px" : ""}`);
         } catch (error) {
           results.errors.push(`${label}: ${error.stack || error}`);
           console.error(`FAIL ${label}: ${error.message}`);

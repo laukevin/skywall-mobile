@@ -335,7 +335,7 @@ const targets = [
         await swipe(p, cdp, 95);
         assert.equal(
           await p.evaluate(() => choice),
-          0,
+          5,
           "permission fallback preserves home swipe selection",
         );
         await start(p);

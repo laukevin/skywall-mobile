@@ -17,6 +17,7 @@ function enamelFace(canvas, type) {
   // Atlas dimensions, iris position and radii, pigment, reflected lower rim.
   const [w, h, x, y, rx, ry, color, bounce, pupil] = {
     attack: [516 * pi, 800, 113, 14, 44, 44, 0x0dbe83, 0x86ffb0, 0.51],
+    armored: [516 * pi, 800, 113, 14, 36, 29, 0xd79b32, 0xffe7a3, 0.48],
     colossal: [516 * pi, 800, 118, 13, 43, 45, 0x627294, 0xc0eafa, 0.57],
     founder: [516 * pi, 800, 113, 18, 29, 34, 0xe36818, 0xffbe23, 0.36],
     grinner: [1280, 640, 66, -4, 19, 20, 0x774427, 0xffbd65, 0.635],

@@ -6,13 +6,14 @@ function makeViewer(canvas) {
     drag = null,
     angle = 0,
     aim = 0;
-  const labels = ["エレン", "アルミン", "ジーク", "ピーク", "進撃の巨人"];
+  const labels = ["エレン", "アルミン", "ジーク", "ピーク", "進撃の巨人", "ライナー"];
   const giants = [
     "進撃の巨人",
     "超大型巨人",
     "獣の巨人",
     "車力の巨人",
     "始祖の巨人",
+    "鎧の巨人",
   ];
   const costumes = [
     "Attack Titan",
@@ -20,8 +21,9 @@ function makeViewer(canvas) {
     "Beast Titan",
     "Cart Titan",
     "Founding Titan",
+    "Armored Titan",
   ];
-  const colors = ["#00a492", "#1b97dc", "#d48320", "#c55278", "#d44a30"];
+  const colors = ["#00a492", "#1b97dc", "#d48320", "#c55278", "#d44a30", "#d8ae65"];
   function refresh() {
     angle = aim = 0;
     drag = null;

@@ -178,7 +178,6 @@ footer {
 .round,
 .minor,
 .stat,
-#power,
 #plate,
 .touchKey,
 .action {
@@ -340,18 +339,6 @@ nav {
   width: 1.25em;
   height: 1.25em;
 }
-#power {
-  position: absolute;
-  bottom: max(4.4vh, var(--bottom));
-  left: 50%;
-  translate: -50%;
-  padding: 7px 20px;
-  max-width: calc(100% - var(--left) - var(--right));
-  white-space: normal;
-  text-align: center;
-  color: var(--cream);
-  z-index: 1;
-  font-size: clamp(15px, 2.6vh, 23px);
 }
 .studio header,
 .studio #back,
@@ -918,9 +905,6 @@ tbody .selected td {
     bottom: max(12px, var(--bottom));
     left: max(10px, var(--left));
   }
-  #power {
-    bottom: calc(max(73px, var(--bottom)) + 12px);
-  }
 }
 @media (max-height: 450px) {
   #book {
@@ -928,9 +912,6 @@ tbody .selected td {
   }
   #race {
     font-size: 14px;
-  }
-  #power {
-    bottom: max(12px, var(--bottom));
   }
   #course {
     font-size: 14px;
@@ -1117,15 +1098,6 @@ body:not(.viewing) :is(#closeUp, #shift),
   }
   body:not(.studio) :is(#race, #chase) {
     bottom: calc(var(--bottom) + var(--touch-size) + 12px);
-  }
-  body:not(.studio) #power {
-    bottom: calc(var(--bottom) + var(--touch-size) + 8.5em);
-  }
-}
-@media (any-pointer: fine) and (not (any-pointer: coarse)) {
-  /* With no touch row, place a transient power notice above the pursuit card. */
-  .reversed:not(.studio) #power {
-    bottom: calc(var(--bottom) + 8.5em);
   }
 }
 @media (any-pointer: coarse) and (max-height: 450px) {

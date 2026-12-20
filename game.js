@@ -168,7 +168,7 @@ function face(p, type, hair) {
   return p;
 }
 function actor(type, hair, coat) {
-  let titan = ["ape", "colossal", "attack"].includes(type),
+  let titan = ["ape", "colossal", "attack", "armored"].includes(type),
     root = group(),
     body = group(root),
     head = (titan ? titanFace : face)(group(body, 0, 1.798, 0), type, hair),
@@ -754,7 +754,7 @@ function lightScene(home) {
   edge.intensity = home ? 2.75 : 1.12;
   hemi.intensity = home ? 1.38 : 1.78;
 }
-const order = [0, 1, 2, 3, 4];
+const order = [0, 1, 2, 3, 4, 5];
 renderer.domElement.addEventListener("click", (e) => {
   // Compatibility clicks carry the swiped pointer's identity. Do not let a
   // swipe without such a click (or a cancelled pointer) swallow the next tap.
@@ -1048,7 +1048,6 @@ function stop(lost, reason = "PAUSED", detail = "") {
   $("pause").hidden = true;
   $("touchControls").hidden = true;
   $("menu").hidden = false;
-  $("power").hidden = true;
   $("titleText").textContent = reason;
   $("detail").textContent = detail;
   cup.result(lost, reason === "CUP CLEAR!");
@@ -1737,6 +1736,34 @@ let colossus = actor("colossal", 0xf3b88a, 0xc1362b),
   ape = beastRunner(),
   attack = actor("attack", 0xc98055, 0xde9066);
 
+function armoredArmor(root) {
+  const body = root.children[0];
+  const trunk = body.children[1];
+  const plate = 0xe7d8b4, steel = 0x7e8b91;
+  ball(trunk, steel, 0, 1.06, -0.32, 1.17, 0.88, 0.69);
+  for (const s of [-1, 1]) {
+    ball(trunk, plate, s * 0.35, 1.16, -0.42, 0.64, 0.45, 0.39).rotation.z = s * -0.23;
+    for (let i = 0; i < 3; i++) {
+      box(trunk, i % 2 ? steel : plate, s * 0.23, 0.53 + i * 0.19, -0.375,
+        0.38, 0.12, 0.105).rotation.z = s * 0.09;
+    }
+    const shoulder = group(trunk, s * 0.64, 1.15, -0.03);
+    ball(shoulder, plate, 0, -0.04, 0, 0.57, 0.63, 0.59);
+    for (let j = 0; j < 3; j++) {
+      etchedArc(shoulder, [[-0.19, 0.1, 0.2], [0, -0.13, -0.27], [0.19, 0.1, 0.2]],
+        0.031, steel, 0.01 + j * 0.035);
+    }
+  }
+  bake(trunk);
+  // Artwork only: mechanics remain inherited from the existing Hero/Titan rigs.
+  const head = body.children[0];
+  for (const s of [-1, 1]) {
+    ball(head, 0xb4a58a, s * 0.49, -0.22, -0.47, 0.31, 0.65, 0.3);
+    ball(head, steel, s * 0.43, 0.34, -0.28, 0.49, 0.32, 0.43);
+  }
+  ball(head, plate, 0, 0.53, -0.06, 1.37, 0.42, 1.28);
+  ball(head, plate, 0, -0.55, -0.13, 0.65, 0.34, 0.74);
+}
 const armin = makeFigure(0),
   pieck = makeFigure(2),
   zeke = makeFigure(3),
@@ -1750,6 +1777,17 @@ const cartMask = mask.clone(),
   founderMask = mask.clone();
 for (let orb of [cartMask, beastMask, attackMask, founderMask])
   orb.children[0].removeFromParent();
+const armoredMask = mask.clone();
+armoredMask.children[0].removeFromParent();
+titanFace(group(armoredMask, 0, 1.36, 0), "armored");
+for (const side of [-1, 1]) {
+  ball(armoredMask, 0xe7d8b4, side * 0.4, 1.14, -0.36, 0.31, 0.58, 0.37);
+}
+for (let i = 0; i < 3; i++)
+  box(armoredMask, 0xe7d8b4, 0, 0.55 + i * 0.34, -0.56, 0.73 - i * 0.1, 0.23, 0.16);
+const reiner = makeFigure(4);
+shade(reiner, 1.76);
+const reinerHumanSprite = reinerSprite(reiner);
 cartHead(group(cartMask, 0, 1.36, 0));
 beastHead(group(beastMask, 0, 1.36, 0));
 titanFace(group(attackMask, 0, 1.36, 0), "attack");
@@ -1760,10 +1798,13 @@ relic.rotation.y = -0.93;
 relic.children.at(-1).visible = false;
 founderMask.add(relic);
 founderMask.children[0].material = new T.MeshBasicMaterial({ color: 0xff521f });
-const cast = [hero, armin, zeke, pieck, attack];
-const names = ["Eren", "Armin", "Zeke", "Pieck", "Attack Titan"];
-const orbs = [attackMask, mask, beastMask, cartMask, founderMask];
-const forms = [attack, colossus, ape, cart, founder];
+const armored = actor("armored", 0xded3ab, 0x865f4a);
+armoredArmor(armored);
+vinyl(armored);
+const cast = [hero, armin, zeke, pieck, attack, reiner];
+const names = ["Eren", "Armin", "Zeke", "Pieck", "Attack Titan", "Reiner"];
+const orbs = [attackMask, mask, beastMask, cartMask, founderMask, armoredMask];
+const forms = [attack, colossus, ape, cart, founder, armored];
 // The aura stays behind the masked portrait. It has no depth edge of its own.
 const aura = new T.PlaneGeometry(4.9, 4.9);
 for (const item of orbs) {
@@ -1810,6 +1851,7 @@ const powers = [
   "BEAST TITAN",
   "CART TITAN",
   "FOUNDING TITAN",
+  "ARMORED TITAN",
 ];
 const models = [...new Set([...cast, ...forms])];
 for (const c of models) vinyl(c);
@@ -1862,8 +1904,6 @@ function select(d) {
     activeForm = null;
     queuedJump = false;
     $("pause").hidden = true;
-    $("power").hidden = true;
-
     $("go").textContent = "START RUN";
     $("count").textContent = "0";
     $("dist").textContent = "0 m";
@@ -2063,12 +2103,6 @@ function tick(dt) {
   if ($("count").textContent !== String(saved)) $("count").textContent = saved;
   const metres = Math.floor(distance) + " m";
   if ($("dist").textContent !== metres) $("dist").textContent = metres;
-  $("power").hidden = !boost;
-  const text = activeForm === founder ? "FOUNDING TITAN" : powers[choice];
-  if (boost) {
-    const label = text + "  •  " + Math.ceil(boost) + "s";
-    if ($("power").textContent !== label) $("power").textContent = label;
-  }
 }
 let graphicsLost = false;
 let pixelBudget = 3600000;
