@@ -1801,6 +1801,9 @@ founderMask.children[0].material = new T.MeshBasicMaterial({ color: 0xff521f });
 const armored = actor("armored", 0xded3ab, 0x865f4a);
 armoredArmor(armored);
 vinyl(armored);
+// Keep the body separate from the root's final shadow slot used by frame(),
+// exactly as for the other Titan forms when they leave the ground.
+shade(armored, 1.75);
 const cast = [hero, armin, zeke, pieck, attack, reiner];
 const names = ["Eren", "Armin", "Zeke", "Pieck", "Attack Titan", "Reiner"];
 const orbs = [attackMask, mask, beastMask, cartMask, founderMask, armoredMask];

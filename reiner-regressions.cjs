@@ -105,9 +105,33 @@ function check(condition, message) { assert.ok(condition, message); }
           add("orb", lane, distance + 0.1);
           tick(0.016);
           frame(then);
-          return { armor: activeForm === armored, visibleArmored: armored.visible, boostValue: boost, expired, humanArt };
+          const groundedShadow = armored.children.at(-1);
+          const ground = { body: armored.children[0].visible, shadow: groundedShadow.visible && groundedShadow.material === softShadow };
+          air = 2.7;
+          lastStill = null;
+          frame(then);
+          const airborne = {
+            air,
+            body: armored.children[0].visible,
+            shadowIsSlot: armored.children.at(-1) === groundedShadow,
+            shadowIsReal: groundedShadow.isMesh && groundedShadow.material === softShadow,
+            shadowHidden: !groundedShadow.visible,
+            airborneShadow: airShadow.visible,
+          };
+          air = 0;
+          frame(then);
+          const restoredGround = {
+            body: armored.children[0].visible,
+            shadow: groundedShadow.visible,
+            air,
+            jumpTime,
+            armored: activeForm === armored,
+            boost,
+          };
+          return { armor: activeForm === armored, visibleArmored: armored.visible, boostValue: boost, ground, airborne, restoredGround, expired, humanArt };
         });
-        check(armored.armor && armored.visibleArmored && armored.boostValue === 10 && !armored.expired.overlay, `${kind}/${width}: Armored boost without front overlay`);
+        check(armored.armor && armored.visibleArmored && armored.boostValue === 10 && !armored.expired.overlay, `${kind}/${width}: Armored boost without front overlay ${JSON.stringify(armored)}`);
+        check(armored.ground.body && armored.ground.shadow && armored.airborne.air > 0 && armored.airborne.body && armored.airborne.shadowIsSlot && armored.airborne.shadowIsReal && armored.airborne.shadowHidden && armored.airborne.airborneShadow && armored.restoredGround.body && armored.restoredGround.shadow && armored.restoredGround.air === 0 && armored.restoredGround.jumpTime === 0 && armored.restoredGround.armored, `${kind}/${width}: Armored body/shadow airborne semantics ${JSON.stringify(armored)}`);
         await page.screenshot({ path: `${out}/${kind}-${width}-armored.png` });
         check(armored.expired.boost === 0 && armored.expired.form && armored.humanArt, `${kind}/${width}: boost expiry preserves mechanic`);
         const expired = armored.expired;
