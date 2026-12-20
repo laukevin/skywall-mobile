@@ -1004,6 +1004,7 @@ function start() {
     audio.resume().catch(() => {});
   }
   cancelGestures();
+  tilt.update();
   if (mode !== "paused") {
     cup.begin();
     clear();
@@ -1054,6 +1055,7 @@ function stop(lost, reason = "PAUSED", detail = "") {
   $("go").textContent = lost ? "RETRY" : "RESUME";
   if (!graphicsLost) $("go").focus({ preventScroll: true });
   if (lost) tone(reason === "CUP CLEAR!" ? 880 : 115, 0.6);
+  tilt.update();
 }
 const controlPointers = new Map();
 $("go").onclick = start;
@@ -1112,6 +1114,18 @@ function move(d) {
     tone(690);
   }
 }
+const tilt = tiltControls({
+  element: $,
+  status: $("tiltStatus"),
+  enabled: () => matchMedia("(pointer: coarse)").matches,
+  playing: () =>
+    matchMedia("(pointer: coarse)").matches &&
+    mode === "run" &&
+    !graphicsLost &&
+    !viewer.visible &&
+    !$("book").open,
+  move,
+});
 onkeydown = (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || $("book").open) return;
   if (mode === "home" && e.key === "v" && !e.repeat) return viewer.toggle();
@@ -1167,6 +1181,7 @@ function releaseSwipe() {
     renderer.domElement.releasePointerCapture(id);
 }
 function cancelGestures() {
+  tilt.reset();
   releaseSwipe();
   suppressCanvasClick = null;
   for (const [id, button] of controlPointers) {
@@ -1199,7 +1214,8 @@ renderer.domElement.addEventListener("pointermove", (event) => {
   // Keep this gesture's compatibility click from also selecting a menu item.
   suppressCanvasClick = pointerId;
   if (-dy > Math.abs(dx)) jump();
-  else if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx));
+  else if (Math.abs(dx) > Math.abs(dy) && !tilt.blocksHorizontalSwipe())
+    move(Math.sign(dx));
 });
 renderer.domElement.addEventListener("pointerup", (event) => {
   if (swipe?.pointerId === event.pointerId) releaseSwipe();
@@ -2116,6 +2132,7 @@ let lastWidth,
 renderer.domElement.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
   graphicsLost = true;
+  tilt.reset();
   if (mode === "run") stop(false);
   $("go").disabled = true;
   $("graphics").hidden = false;

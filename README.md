@@ -4,7 +4,11 @@ Open **Skywall-Rush.html** in a WebGL browser. It includes all assets and runs o
 
 The color manga renderer uses depth outlines, screentone shading and animated speed lines.
 
-Use left/right arrows to select a figure, move between lanes and follow turns. Jump with Up or Space. Enter starts a run and Escape pauses. Touchscreens have Left, Jump and Right buttons for two-thumb play; horizontal playfield swipes and an upward swipe are also supported.
+Use left/right arrows to select a figure, move between lanes and follow turns. Jump with Up or Space. Enter starts a run and Escape pauses. Touchscreens retain native Left, Jump and Right buttons for two-thumb play. An upward playfield swipe always jumps.
+
+**Tilt steering is optional on coarse-pointer touch devices.** Tap **Enable tilt** and, when a browser requests it, approve motion/orientation access. Permission is requested only by that explicit tap; denial, rejection, or a missing API leaves a retriable **Retry tilt** button and the normal fallback controls. Right and left tilts move one lane at a time: a 12° change from neutral engages, and returning within 5° rearms. Hold your device comfortably when enabling, starting/resuming, or rotating; the first valid reading becomes neutral without moving. Holding a tilt does not repeat a lane command; recenter between lane changes. Tilting never starts or resumes a run, and pause, blur, page lifecycle, camera resets, graphics loss, menus, and the preview/dialog block steering. Pause/resume clears calibration so a late sensor sample cannot make a ghost move. Turn commitment and reversed-camera steering continue through the same `move()` code as buttons and keys, so lane bounds and vertical-crack timing are unchanged.
+
+With tilt enabled, horizontal canvas movement does not steer: use the screen-relative device roll or either native steering button. With tilt off, denied, or unavailable, horizontal swipes remain the fallback steering control. Swipe up in every tilt state to jump; a stationary second canvas finger does not inhibit this. The tilt button remains an ordinary native tabbable button; Space and Enter activate it without simultaneously jumping or pausing. Recalibrate at any time by disabling and re-enabling tilt.
 
 Each bend accepts a matching press or swipe from the start of the preceding gap through the midpoint of the curve. The gold edges turn green when the input registers. You can change lanes again freely. With no matching input you drift out toward the parapet and lose the run at the midpoint.
 
@@ -44,6 +48,7 @@ NODE_PATH="$deps/node_modules" node mobile.cjs --source
 NODE_PATH="$deps/node_modules" node mobile.cjs
 NODE_PATH="$deps/node_modules" node responsive-regressions.cjs
 NODE_PATH="$deps/node_modules" node zoom-restoration-regressions.cjs
+node tilt-regressions.cjs
 NODE_PATH="$deps/node_modules" node controls.cjs
 NODE_PATH="$deps/node_modules" node wall-cup.cjs
 NODE_PATH="$deps/node_modules" node portraits.cjs --sheet
@@ -52,5 +57,7 @@ NODE_PATH="$deps/node_modules" node portraits.cjs --sheet
 The mobile test checks source and standalone builds with two-thumb buttons, exact-once taps, native keyboard activation, independent pointer ownership, cancellations and page lifecycle handling. It captures six phone/tablet viewports, verifies safe areas and target sizes, and exercises 200% text and true browser scale 2 without resetting browser zoom while checking focus or activation. Course selection and records retain visible keyboard focus; the bounded records table is also keyboard-scrollable. Settled fine-pointer power/pursuit geometry is checked under both default and emulated side/top safe-area insets. Screenshots and other temporary artifacts stay outside the repository.
 
 The smoke test steers all five runners through 1,850 metres with key events. It checks transformations, pursuit, hazard interactions, both turn directions and jump timing. The controls test drives Chrome with keyboard and emulated touchscreen input, including pause, retry, late steering and the reversed camera. It also forces a WebGL interruption mid-bend and verifies that the run survives recovery.
+
+The tilt suite covers permission grants, denials, rejection, unsupported APIs, repeated activation, 12°/5° hysteresis, finite baseline calibration, invalid samples, portrait/landscape/legacy rotation and reversed-camera sign routing, retained buttons/keyboard, exact-once two-finger upward swipes, and pause/lost/dialog/blur/WebGL cleanup. It runs against source and standalone and writes 320/390/844 screenshots to an external temporary directory. The suite probes `Emulation.setDeviceOrientationOverride`; that method is unavailable in the installed Chrome CDP. Its orientation tests therefore explicitly dispatch **untrusted synthetic events** (with native touch input for gestures), and the pure thresholds and rotations are also tested without a scene. They are not physical-sensor, iOS permission-dialog, or hardware validation. The tilt state/status is exposed through the native button and its described status region; no production test bypass is needed.
 
 The portrait test checks all runner and transformation pairings at desktop and phone sizes. Omit `--sheet` to skip writing `portraits.jpg`.

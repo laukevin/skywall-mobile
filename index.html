@@ -1,113 +1,278 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Skywall Rush</title>
-<link rel="stylesheet" href="arcade.css">
-</head>
-<body class="studio">
-<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <symbol id="medal" viewBox="0 0 48 32"><g fill="white" stroke="#152343" stroke-width="2" stroke-linejoin="round"><path d="M18 8L1 5L6 14L4 14L14 24H34L44 14H42L47 5L30 8Z"/><circle cx="24" cy="16" r="14" fill="#16b8ff"/></g><use href="#star" width="23" height="23" x="12.5" y="4"/></symbol>
-  <symbol id="star" viewBox="0 0 32 32"><path d="M16 1L21 10L31 12L24 20L25 30L16 25L7 30L8 20L1 12L11 10Z" fill="#ffc322" stroke="#32172b" stroke-width="2" stroke-linejoin="round"/><path fill="#fff897" d="M16 3V17L4 13L12 12Z M16 17L23 27L16 23Z"/></symbol>
-  <symbol id="trophy" viewBox="0 0 32 32">
-  <path fill="none" stroke="#ffb017" stroke-width="3" d="M9 7H2Q2 18 14 18M23 7H30Q30 18 18 18"/>
-  <path fill="#ffb900" d="M7 3H25Q25 18 18 20V24L24 26V29H8V26L14 24V20Q7 18 7 3"/>
-  <path fill="#ffec68" d="M7 4H18L14 19Q8 16 7 4"/><path stroke="#fffbeb" stroke-width="2" d="M6 3H26M10 7L11 12M9 26H22"/>
-  </symbol>
-  <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 1L19 12L6 23Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"/></symbol>
-</svg>
-<button id="course" class="minor" aria-label="Choose course"><svg viewBox="0 0 32 32"><path d="M6 4v25" stroke="white" stroke-width="3"/><path d="M8 5H16V3H28L24 10L28 17H18V19H8Z" fill="#ff5543"/><path fill="#ffc436" d="M9 8H15V14H9Z"/></svg><span>ENDLESS</span><svg><use href="#arrow"/></svg></button>
-<dialog id="book" aria-labelledby="bookTitle">
-<div class="cover">
-<button id="close" class="round" aria-label="Close">×</button>
-<h2 id="bookTitle"></h2>
-<div id="setup">
-<div id="modes">
-<button class="minor" data-mode="0">ENDLESS</button>
-<button class="minor" data-mode="1">WALL CUP</button>
-</div>
-<div id="routes">
-<button class="day" data-stage="0">Highland</button>
-<button class="dusk" data-stage="1">Sunset</button>
-<button class="night" data-stage="2">Starlight</button>
-</div>
-<p id="rule"></p>
-<button id="accept" class="action">SELECT</button>
-</div>
-<div id="scores" tabindex="0" role="region" aria-label="Saved runner records">
-<table>
-<thead><tr><th>Runner</th><th>Endless</th><th>Wall Cup</th></tr></thead>
-<tbody id="bests"></tbody>
-</table>
-<p id="bookNote"></p>
-</div>
-</div>
-</dialog>
-<div id="race" hidden>
-<div id="leg"><span id="district"></span><div id="road"><i></i></div></div>
-<div id="wings"><svg><use href="#medal"/></svg><b id="crests">0</b></div>
-</div>
-<div id="flash" hidden></div>
-<div id="chase" hidden>
-  <b id="chaseName" role="status"></b>
-  <span id="chaseClock" aria-hidden="true"></span>
-  <span>Next hit ends run</span>
-  <div id="chaseBar"><i></i></div>
-</div>
-<div id="stamp"></div>
-<header>
-<div class="stat"><svg><use href="#star"/></svg><b id="count">0</b></div>
-<div class="stat"><svg viewBox="0 0 24 24"><path fill="#fff" d="M4 2h2v1q4-2 8 0t8 0v12q-4 2-8 0t-8 0v7H4Z"/></svg><b id="dist">0 m</b></div>
-</header>
-<nav>
-<button id="records" class="round" aria-label="Records"><svg><use href="#trophy"/></svg></button>
-<button id="sound" class="round" aria-label="Toggle sound">
-<svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 9h5l6-5v16l-6-5H2Z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
-<button id="pause" class="round" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
-</nav>
-<section id="menu">
-<div id="glints" aria-hidden="true"></div>
-<button id="closeUp" class="minor"><svg><use href="#arrow"/></svg>BACK</button>
-<img id="logo" src="crest.svg" alt="Skywall Rush">
-<div id="scorecard">
-<h1 id="titleText">PAUSED</h1>
-<div id="detail"></div>
-<div id="summary"></div><div id="award"></div>
-</div>
-<footer>
-<div id="picker">
-<button id="prev" class="round" aria-label="Previous runner"><svg><use href="#arrow"/></svg></button>
-<button id="plate" type="button" aria-expanded="false" aria-live="polite"><span id="name">Attack Titan</span><span id="map"></span>
-<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M17 17L25 25M7 11H15"/><path class="plus" d="M11 7V15"/></svg></button>
-<button id="next" class="round" aria-label="Next runner"><svg><use href="#arrow"/></svg></button>
-</div>
-<div id="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-<button id="shift" class="action">TITAN FORM</button>
-<button id="go" class="action">START RUN</button>
-<button id="back" class="minor">CHANGE RUNNER</button>
-</footer>
-</section>
-<div id="power" hidden></div>
-<div id="touchControls" role="group" aria-label="Touch controls" hidden>
-<button id="touchLeft" class="touchKey" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
-<button id="touchJump" class="touchKey" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 13h5v8h8v-8h5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg><span>JUMP</span></button>
-<button id="touchRight" class="touchKey" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
-</div>
-<div id="graphics" role="status" hidden>Restoring graphics…</div>
-<script src="three.min.js"></script>
-<script src="journey.js"></script>
-<script src="scenery.js"></script>
-<script src="motion.js"></script>
-<script src="eyes.js"></script>
-<script src="titan-art.js"></script>
-<script src="portraits.js"></script>
-<script src="figures.js"></script>
-<script src="grin.js"></script>
-<script src="bend.js"></script>
-<script src="ink.js"></script>
-<script src="cup.js"></script>
-<script src="viewer.js"></script>
-<script src="game.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Skywall Rush</title>
+    <link rel="stylesheet" href="arcade.css" />
+  </head>
+  <body class="studio">
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <symbol id="medal" viewBox="0 0 48 32">
+        <g
+          fill="white"
+          stroke="#152343"
+          stroke-width="2"
+          stroke-linejoin="round"
+        >
+          <path d="M18 8L1 5L6 14L4 14L14 24H34L44 14H42L47 5L30 8Z" />
+          <circle cx="24" cy="16" r="14" fill="#16b8ff" />
+        </g>
+        <use href="#star" width="23" height="23" x="12.5" y="4" />
+      </symbol>
+      <symbol id="star" viewBox="0 0 32 32">
+        <path
+          d="M16 1L21 10L31 12L24 20L25 30L16 25L7 30L8 20L1 12L11 10Z"
+          fill="#ffc322"
+          stroke="#32172b"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+        <path fill="#fff897" d="M16 3V17L4 13L12 12Z M16 17L23 27L16 23Z" />
+      </symbol>
+      <symbol id="trophy" viewBox="0 0 32 32">
+        <path
+          fill="none"
+          stroke="#ffb017"
+          stroke-width="3"
+          d="M9 7H2Q2 18 14 18M23 7H30Q30 18 18 18"
+        />
+        <path
+          fill="#ffb900"
+          d="M7 3H25Q25 18 18 20V24L24 26V29H8V26L14 24V20Q7 18 7 3"
+        />
+        <path fill="#ffec68" d="M7 4H18L14 19Q8 16 7 4" />
+        <path
+          stroke="#fffbeb"
+          stroke-width="2"
+          d="M6 3H26M10 7L11 12M9 26H22"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path
+          d="M6 1L19 12L6 23Z"
+          fill="currentColor"
+          stroke="currentColor"
+          stroke-linejoin="round"
+          stroke-width="1.8"
+        />
+      </symbol>
+    </svg>
+    <button id="course" class="minor" aria-label="Choose course">
+      <svg viewBox="0 0 32 32">
+        <path d="M6 4v25" stroke="white" stroke-width="3" />
+        <path d="M8 5H16V3H28L24 10L28 17H18V19H8Z" fill="#ff5543" />
+        <path fill="#ffc436" d="M9 8H15V14H9Z" /></svg
+      ><span>ENDLESS</span><svg><use href="#arrow" /></svg>
+    </button>
+    <dialog id="book" aria-labelledby="bookTitle">
+      <div class="cover">
+        <button id="close" class="round" aria-label="Close">×</button>
+        <h2 id="bookTitle"></h2>
+        <div id="setup">
+          <div id="modes">
+            <button class="minor" data-mode="0">ENDLESS</button>
+            <button class="minor" data-mode="1">WALL CUP</button>
+          </div>
+          <div id="routes">
+            <button class="day" data-stage="0">Highland</button>
+            <button class="dusk" data-stage="1">Sunset</button>
+            <button class="night" data-stage="2">Starlight</button>
+          </div>
+          <p id="rule"></p>
+          <button id="accept" class="action">SELECT</button>
+        </div>
+        <div
+          id="scores"
+          tabindex="0"
+          role="region"
+          aria-label="Saved runner records"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th>Runner</th>
+                <th>Endless</th>
+                <th>Wall Cup</th>
+              </tr>
+            </thead>
+            <tbody id="bests"></tbody>
+          </table>
+          <p id="bookNote"></p>
+        </div>
+      </div>
+    </dialog>
+    <div id="race" hidden>
+      <div id="leg">
+        <span id="district"></span>
+        <div id="road"><i></i></div>
+      </div>
+      <div id="wings">
+        <svg><use href="#medal" /></svg><b id="crests">0</b>
+      </div>
+    </div>
+    <div id="flash" hidden></div>
+    <div id="chase" hidden>
+      <b id="chaseName" role="status"></b>
+      <span id="chaseClock" aria-hidden="true"></span>
+      <span>Next hit ends run</span>
+      <div id="chaseBar"><i></i></div>
+    </div>
+    <div id="stamp"></div>
+    <header>
+      <div class="stat">
+        <svg><use href="#star" /></svg><b id="count">0</b>
+      </div>
+      <div class="stat">
+        <svg viewBox="0 0 24 24">
+          <path
+            fill="#fff"
+            d="M4 2h2v1q4-2 8 0t8 0v12q-4 2-8 0t-8 0v7H4Z"
+          /></svg
+        ><b id="dist">0 m</b>
+      </div>
+    </header>
+    <nav>
+      <button id="records" class="round" aria-label="Records">
+        <svg><use href="#trophy" /></svg>
+      </button>
+      <button id="sound" class="round" aria-label="Toggle sound">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M2 9h5l6-5v16l-6-5H2Z" />
+          <path
+            id="waves"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            d="M16 8q4 4 0 8m3-11q7 7 0 14"
+          />
+        </svg>
+      </button>
+      <button id="pause" class="round" aria-label="Pause" hidden>
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M5 4h5v16H5zm9 0h5v16h-5z" />
+        </svg>
+      </button>
+    </nav>
+    <section id="menu">
+      <div id="glints" aria-hidden="true"></div>
+      <button id="closeUp" class="minor">
+        <svg><use href="#arrow" /></svg>BACK
+      </button>
+      <img id="logo" src="crest.svg" alt="Skywall Rush" />
+      <div id="scorecard">
+        <h1 id="titleText">PAUSED</h1>
+        <div id="detail"></div>
+        <div id="summary"></div>
+        <div id="award"></div>
+      </div>
+      <footer>
+        <div id="picker">
+          <button id="prev" class="round" aria-label="Previous runner">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <button
+            id="plate"
+            type="button"
+            aria-expanded="false"
+            aria-live="polite"
+          >
+            <span id="name">Attack Titan</span><span id="map"></span>
+            <svg
+              viewBox="0 0 28 28"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-width="3"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="M17 17L25 25M7 11H15" />
+              <path class="plus" d="M11 7V15" />
+            </svg>
+          </button>
+          <button id="next" class="round" aria-label="Next runner">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+        <div id="pips" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <button id="shift" class="action">TITAN FORM</button>
+        <button id="go" class="action">START RUN</button>
+        <button id="back" class="minor">CHANGE RUNNER</button>
+      </footer>
+    </section>
+    <div id="power" hidden></div>
+    <div id="touchControls" role="group" aria-label="Touch controls" hidden>
+      <button id="touchLeft" class="touchKey" aria-label="Move left">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg>
+      </button>
+      <button id="touchJump" class="touchKey" aria-label="Jump">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 3 3 13h5v8h8v-8h5Z"
+            fill="currentColor"
+            stroke="currentColor"
+            stroke-linejoin="round"
+            stroke-width="2"
+          /></svg
+        ><span>JUMP</span>
+      </button>
+      <button id="touchRight" class="touchKey" aria-label="Move right">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg>
+      </button>
+    </div>
+    <div id="tiltControls" hidden>
+      <button
+        id="tilt"
+        class="minor"
+        aria-pressed="false"
+        aria-describedby="tiltStatus"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5 7h14v10H5z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+          <path
+            d="m2 12 3-3m-3 3 3 3m17-3-3-3m3 3-3 3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          /></svg
+        ><span>Enable tilt</span>
+      </button>
+      <div id="tiltStatus" role="status"></div>
+    </div>
+    <div id="graphics" role="status" hidden>Restoring graphics…</div>
+    <script src="three.min.js"></script>
+    <script src="journey.js"></script>
+    <script src="scenery.js"></script>
+    <script src="motion.js"></script>
+    <script src="eyes.js"></script>
+    <script src="titan-art.js"></script>
+    <script src="portraits.js"></script>
+    <script src="figures.js"></script>
+    <script src="grin.js"></script>
+    <script src="bend.js"></script>
+    <script src="ink.js"></script>
+    <script src="cup.js"></script>
+    <script src="viewer.js"></script>
+    <script src="tilt.js"></script>
+    <script src="game.js"></script>
+  </body>
 </html>

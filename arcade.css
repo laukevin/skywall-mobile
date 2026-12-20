@@ -1148,3 +1148,61 @@ body:not(.viewing) :is(#closeUp, #shift),
 #book .minor {
   min-height: 44px;
 }
+
+/* Tilt is opt-in and never takes over native play controls or the viewport. */
+#tiltControls {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--top) + var(--key) + 8px);
+  left: var(--left);
+  width: 196px;
+  max-width: calc(100vw - var(--left) - var(--right));
+  pointer-events: none;
+}
+#tilt {
+  height: auto;
+  max-width: 100%;
+  font-size: 16px;
+  min-height: 48px;
+  min-width: 128px;
+  padding: 0.2em 0.6em;
+  gap: 0.45em;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#tilt svg {
+  width: 1.5em;
+  height: 1.5em;
+  flex-shrink: 0;
+}
+#tiltStatus {
+  width: max-content;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #122048ee;
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 1.35;
+}
+#tiltControls[data-tilt-state="unavailable"] #tiltStatus {
+  color: #ffe06c;
+}
+/* Avoid the portrait mirrored HUD's second status row. */
+.reversed #tiltControls {
+  top: calc(var(--top) + var(--key) + 51px);
+}
+@media (pointer: coarse) {
+  #tiltControls:not([hidden]) {
+    display: block;
+  }
+}
+@media (pointer: coarse) and (max-height: 450px) {
+  #tiltControls {
+    top: calc(var(--top) + var(--key) + 8px);
+  }
+  #tiltStatus {
+    font-size: 14px;
+  }
+}
